@@ -1,5 +1,5 @@
 """Carrier: durable addressed messaging for programs and agent conversations."""
-__version__ = "0.1.0-beta"
+__version__ = "0.1.0-beta.1"
 
 from .errors import (AuthenticationError, CarrierError, ConflictError, HTTPError,
                      ProtocolError, TransportError, UnacknowledgedMessage, UnsupportedFeatureError)

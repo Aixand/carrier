@@ -211,7 +211,26 @@ def archive(version, libraries_ref, root=ROOT):
         print(result)
 
 
-def collect(version, libraries_ref, commit, assets):
+def next_patch(version):
+    major, minor, patch = version.split(".")
+    return f"{major}.{minor}.{int(patch) + 1}-0"
+
+
+def collect(version, libraries_ref, commit, assets, *, suite_version=None):
+    if suite_version is not None:
+        require(
+            re.fullmatch(
+                r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?",
+                suite_version,
+            )
+            and len(suite_version) <= 95
+            and not any(
+                re.fullmatch(r"0[0-9]+", part)
+                for part in suite_version.partition("-")[2].split(".")
+            ),
+            "Expected a supported Suite SemVer",
+        )
+    targets = {}
     require(re.fullmatch(r"[a-f0-9]{40}", commit), "Expected a source commit SHA")
     expected = {
         f"carrier-{version}-{target}."
@@ -246,8 +265,9 @@ def collect(version, libraries_ref, commit, assets):
                 return stream.extractfile(info).read()
 
         with stream:
-            evidence(
-                entry("artifacts/release-manifest.json"),
+            manifest_bytes = entry("artifacts/release-manifest.json")
+            manifest = evidence(
+                manifest_bytes,
                 json.loads(entry("product-descriptor.json")),
                 json.loads(entry("verification-report.json")),
                 json.loads(entry("lifecycle.json")),
@@ -268,6 +288,42 @@ def collect(version, libraries_ref, commit, assets):
                 ),
                 "Release metadata differs",
             )
+            # Linux ARM64 has a native archive but is outside hosted Carrier registration.
+            if suite_version and target != "linux-arm64-gnu":
+                product = manifest["products"]["carrier"]
+                require(
+                    product["dependencies"] == [],
+                    "Carrier declaration requires a standalone archive",
+                )
+                targets[target] = dict(
+                    release=product["release"],
+                    archiveSha256=sha(path),
+                    manifestSha256=hashlib.sha256(manifest_bytes).hexdigest(),
+                    requires={},
+                )
+    if suite_version:
+        declaration = assets / "suite-compatibility.json"
+        declaration.write_text(
+            json.dumps(
+                dict(
+                    schema=1,
+                    product="carrier",
+                    version=version,
+                    suite={
+                        "minVersion": suite_version,
+                        "maxVersionExclusive": suite_version + ".0"
+                        if "-" in suite_version
+                        else next_patch(suite_version),
+                    },
+                    targets=targets,
+                ),
+                indent=2,
+                sort_keys=True,
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+        files.append(declaration)
     (assets / "SHA256SUMS").write_text(
         "".join(f"{sha(p)}  {p.name}\n" for p in sorted(files)), encoding="utf-8"
     )
@@ -279,11 +335,20 @@ def main():
     parser.add_argument("--version", required=True)
     parser.add_argument("--libraries-ref", required=True)
     parser.add_argument("--commit")
+    parser.add_argument(
+        "--suite-version", help="Reviewed exact supported Suite version"
+    )
     parser.add_argument("--assets", type=Path, default=ROOT / "dist/assets")
     args = parser.parse_args()
     if args.operation == "collect":
         require(args.commit is not None, "Collection needs --commit")
-        collect(args.version, args.libraries_ref, args.commit, args.assets)
+        collect(
+            args.version,
+            args.libraries_ref,
+            args.commit,
+            args.assets,
+            suite_version=args.suite_version,
+        )
     elif args.operation == "archive":
         archive(args.version, args.libraries_ref)
     else:

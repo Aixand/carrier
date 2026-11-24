@@ -35,6 +35,7 @@ def records(target):
                 version=VERSION,
                 target=target,
                 commands={"carrier": {}},
+                dependencies=[],
                 release="3" * 64,
             )
         },
@@ -184,6 +185,34 @@ def test_collect_binds_all_targets_and_checksums(tmp_path):
     for line in lines:
         checksum, name = line.split("  ")
         assert checksum == native.sha(assets / name)
+
+
+def test_collect_publishes_suite_compatibility_bound_to_archives(tmp_path):
+    assets = archives(tmp_path)
+    native.collect(VERSION, LIBRARIES, COMMIT, assets, suite_version="0.1.0-beta.1")
+    declaration = assets / "suite-compatibility.json"
+    data = json.loads(declaration.read_text())
+    assert data["product"] == "carrier"
+    assert data["version"] == VERSION
+    assert data["suite"] == {
+        "minVersion": "0.1.0-beta.1",
+        "maxVersionExclusive": "0.1.0-beta.1.0",
+    }
+    assert set(data["targets"]) == set(native.TARGETS) - {"linux-arm64-gnu"}
+    for target, record in data["targets"].items():
+        extension = "zip" if target.startswith("windows") else "tar.gz"
+        archive = assets / f"carrier-{VERSION}-{target}.{extension}"
+        manifest = records(target)[0]
+        assert record == {
+            "release": "3" * 64,
+            "archiveSha256": native.sha(archive),
+            "manifestSha256": hashlib.sha256(json.dumps(manifest).encode()).hexdigest(),
+            "requires": {},
+        }
+    assert (
+        f"{native.sha(declaration)}  {declaration.name}"
+        in (assets / "SHA256SUMS").read_text().splitlines()
+    )
 
 
 def test_collect_rejects_incomplete_matrix(tmp_path):

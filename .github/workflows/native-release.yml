@@ -10,6 +10,10 @@ on:
         description: Reviewed aixand-libraries full commit SHA
         required: true
         default: f225e45d0b39cec40fc7296ea8d685150fecd409
+      suite_version:
+        description: Reviewed Suite runtime version supported by this Carrier release (optional)
+        type: string
+        required: false
       publish:
         description: Publish immutable GitHub downloads after all native checks pass
         type: boolean
@@ -33,6 +37,7 @@ jobs:
     env:
       NATIVE_VERSION: ${{ inputs.version }}
       LIBRARIES_REF: ${{ inputs.libraries_ref }}
+      SUITE_VERSION: ${{ inputs.suite_version }}
     steps:
       - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3 # v6.0.0
         with:
@@ -43,7 +48,13 @@ jobs:
           path: dist/assets
           merge-multiple: true
       - name: Verify complete native matrix and generate checksums
-        run: python3 scripts/release/native.py collect --version "$NATIVE_VERSION" --libraries-ref "$LIBRARIES_REF" --commit "$GITHUB_SHA"
+        shell: bash
+        run: |
+          compatibility=()
+          if [[ -n "$SUITE_VERSION" ]]; then
+            compatibility=(--suite-version "$SUITE_VERSION")
+          fi
+          python3 scripts/release/native.py collect --version "$NATIVE_VERSION" --libraries-ref "$LIBRARIES_REF" --commit "$GITHUB_SHA" "${compatibility[@]}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: qualified-native-release
