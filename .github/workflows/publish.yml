@@ -3,7 +3,9 @@ name: Python package
 on:
   push:
     branches: [main]
-    tags: ['v*']
+    tags:
+      - 'v*'
+      - '!v*-*' # Native prereleases use a hyphen before the SemVer suffix.
   pull_request:
   workflow_dispatch:
 
