@@ -12,6 +12,7 @@ tar -xOf "$candidate" "$entry" > build/manifest.json
 printf '%s  %s\n' "$(jq -er .carrier.manifestSha256 "$input")" build/manifest.json | shasum -a 256 -c
 asset=$(jq -er --arg role "$role" '.suite[$role].asset' "$input")
 work=$(mktemp -d /tmp/carr-XXXXXXXX)
+work=$(cd "$work" && pwd -P)
 package="$work/$asset"
 curl -fLsS --retry 3 --max-time 600 -o "$package" "https://github.com/Aixand/aixand-suite/releases/download/suite/v0.1.0-alpha.7/$asset"
 printf '%s  %s\n' "$(jq -er --arg role "$role" '.suite[$role].sha256' "$input")" "$package" | shasum -a 256 -c
