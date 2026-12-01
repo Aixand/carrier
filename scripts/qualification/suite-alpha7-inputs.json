@@ -1,0 +1,21 @@
+{
+  "carrier": {
+    "release": "9997884c8bf62e9db7e9fc776fb7e2e0ab18bdf9e4a8e0c4504694be2e747f44",
+    "archiveSha256": "77b994cbd6cc7947e847325396c1925eeb5255394a8658781306ed93d2e8a9c7",
+    "manifestSha256": "0057843f4040db5e6d17b178bac34c5c58d17e4be2df2c0c7c130ff23bdc9b6b",
+    "requires": {},
+    "archive": "carrier-0.1.0-beta.1-macos-arm64.tar.gz"
+  },
+  "suite": {
+    "desktop": {
+      "build": "b1eb403f52a2d1dc0cbd6c291bd3ed3beaace3736a9a06858586d1b3b1783066",
+      "asset": "aixand-suite-0.1.0-alpha.7-macos-arm64-update.app.tar.gz",
+      "sha256": "2c4d51ca5489aa0a1c6616946d60bed0c5dcda279989bf22e30801cff484ea4a"
+    },
+    "server": {
+      "build": "422a40742ed9b8c719ffc6e1d56e9f48d59a060b746acf975e26e6e66350e40c",
+      "asset": "Aixand-Server-macos-arm64-setup",
+      "sha256": "66074134317c8bbec58959f7b6ce66ac083adef92ac21687814d0337fa6e5d88"
+    }
+  }
+}

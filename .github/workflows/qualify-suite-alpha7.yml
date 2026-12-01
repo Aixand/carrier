@@ -1,0 +1,45 @@
+name: Qualify the Carrier update on Suite alpha.7
+on:
+  push:
+    branches: [qa/suite-alpha7-carrier]
+    paths: ['.github/workflows/qualify-suite-alpha7.yml', 'scripts/qualification/suite-alpha7-*']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  macos:
+    runs-on: macos-26
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        role: [desktop, server]
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          repository: Aixand/aixand-suite
+          ref: 9e7c273c81d468792f8001999dec299e42b2ebff
+          path: suite-harness
+          persist-credentials: false
+      - name: Fetch the exact producer archive
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/14888706800" |
+            jq -e '.name=="native-download-macOS-ARM64" and .expired==false and .workflow_run.id==45322897667 and .workflow_run.head_sha=="7b8805448966ee31298f534e9d1d9bb94dc7166e"'
+          gh run download 45322897667 --name native-download-macOS-ARM64 --dir build/carrier
+      - name: Verify the published app and test Carrier messaging through its native updater
+        shell: bash
+        env:
+          ROLE: ${{ matrix.role }}
+        run: bash scripts/qualification/suite-alpha7-macos.sh "$ROLE"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: carrier-alpha7-macos-${{ matrix.role }}
+          path: build/proof/
+          if-no-files-found: warn
