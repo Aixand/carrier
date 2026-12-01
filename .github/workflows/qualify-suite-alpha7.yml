@@ -1,7 +1,7 @@
-name: Qualify the Carrier update on Suite alpha.7
+name: Qualify Carrier with Suite alpha.7 update trust
 on:
   push:
-    branches: [qa/suite-alpha7-carrier]
+    branches: [qa/suite-alpha7-carrier-trust]
     paths: ['.github/workflows/qualify-suite-alpha7.yml', 'scripts/qualification/suite-alpha7-*']
 permissions:
   actions: read
@@ -36,7 +36,14 @@ jobs:
         shell: bash
         env:
           ROLE: ${{ matrix.role }}
-        run: bash scripts/qualification/suite-alpha7-macos.sh "$ROLE"
+          CARRIER_QUALIFICATION_FEED: ${{ secrets.CARRIER_ALPHA7_TEMP_QUALIFICATION_FEED_DEC2 }}
+        run: |
+          test -n "$CARRIER_QUALIFICATION_FEED"
+          umask 077
+          printf '%s\n' "$CARRIER_QUALIFICATION_FEED" > "$RUNNER_TEMP/carrier-qualification.json"
+          unset CARRIER_QUALIFICATION_FEED
+          trap 'rm -f "$RUNNER_TEMP/carrier-qualification.json"' EXIT
+          bash scripts/qualification/suite-alpha7-macos.sh "$ROLE" "$RUNNER_TEMP/carrier-qualification.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:

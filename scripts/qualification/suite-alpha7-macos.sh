@@ -27,7 +27,7 @@ else
 fi
 test "$(jq -er .build "$runtime/manifest.json")" = "$(jq -er --arg role "$role" '.suite[$role].build' "$input")"
 test "$(jq -er .version "$runtime/manifest.json")" = 0.1.0-alpha.7
-"$runtime/node/bin/node" suite-harness/scripts/runtime/qualify-carrier-alpha7.mjs --product carrier --local-native --local-catalog \
+"$runtime/node/bin/node" suite-harness/scripts/runtime/qualify-carrier-alpha7.mjs --product carrier --native-feed "$2" \
   --runtime "$runtime" --old-artifact "$runtime/products/artifacts/carrier" \
   --new-archive "$candidate" --new-sha256 "$candidate_sha" --new-manifest "$PWD/build/manifest.json" \
   --work "$work/case" --report "$PWD/build/proof/qualification.json" 2>&1 | tee build/proof/qualification.log
